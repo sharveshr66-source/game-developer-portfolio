@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sharvesh R — Computer Science Engineering Student | Game Developer | Unreal Engine Developer | AI & AR/VR Enthusiast</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --neon: #00ffcc;
+  --accent: #ff3cac;
+  --blue: #29ff3b;
+  --dark: #060a14;
+  --card: rgba(255, 255, 255, 0.03);
+  --border: rgba(0,255,204,0.15);
+  --text: #e8f4f0;
+  --muted: #7a9a90;
+  --ff-head: 'Syne', sans-serif;
+  --ff-mono: 'Space Mono', monospace;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--dark);
+  color: var(--text);
+  font-family: var(--ff-head);
+  overflow-x: hidden;
+  cursor: none;
+}
+
+#cursor {
+  position: fixed; width: 12px; height: 12px;
+  background: var(--neon); border-radius: 50%;
+  pointer-events: none; z-index: 9999;
+  transform: translate(-50%,-50%);
+  transition: width .2s, height .2s, background .2s;
+  mix-blend-mode: screen;
+}
+#cursor-ring {
+  position: fixed; width: 36px; height: 36px;
+  border: 1.5px solid var(--neon); border-radius: 50%;
+  pointer-events: none; z-index: 9998;
+  transform: translate(-50%,-50%);
+  opacity: 0.5;
+}
+
+#bg-canvas {
+  position: fixed; top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 0; pointer-events: none;
+}
+.grid-overlay {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(0,255,204,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,255,204,0.025) 1px, transparent 1px);
+  background-size: 60px 60px;
+}
+
+/* ─── NAV ─── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1.4rem 3rem;
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(18px);
+  background: rgba(6,10,20,0.75);
+}
+.nav-logo {
+  font-family: var(--ff-mono); font-size: 1rem;
+  color: var(--neon); letter-spacing: 2px; text-decoration: none;
+}
+.nav-logo span { color: var(--accent); }
+.nav-links { display: flex; gap: 2.5rem; list-style: none; }
+.nav-links a {
+  font-family: var(--ff-mono); font-size: 0.75rem;
+  letter-spacing: 2px; color: var(--muted);
+  text-decoration: none; text-transform: uppercase;
+  transition: color .3s; position: relative;
+}
+.nav-links a::after {
+  content: ''; position: absolute; bottom: -4px; left: 0;
+  width: 0; height: 1px; background: var(--neon); transition: width .3s;
+}
+.nav-links a:hover { color: var(--neon); }
+.nav-links a:hover::after { width: 100%; }
+
+section { position: relative; z-index: 1; }
+
+/* ─── HERO ─── */
+#hero {
+  min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  padding: 8rem 3rem 4rem; flex-direction: column; text-align: center;
+}
+.hero-tag {
+  font-family: var(--ff-mono); font-size: 0.72rem; letter-spacing: 4px;
+  color: var(--neon); text-transform: uppercase;
+  border: 1px solid var(--border); padding: 0.5rem 1.2rem;
+  margin-bottom: 2rem; display: inline-block;
+  animation: fadeUp 1s ease both;
+}
+.hero-name {
+  font-size: clamp(3.2rem, 9vw, 8rem); font-weight: 800;
+  line-height: 0.95; letter-spacing: -2px; margin-bottom: 1.2rem;
+  animation: fadeUp 1s ease 0.1s both;
+}
+.hero-name .line1 { color: #fff; display: block; }
+.hero-name .line2 {
+  display: block;
+  background: linear-gradient(90deg, var(--neon), var(--blue), var(--accent));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.hero-sub {
+  font-family: var(--ff-mono); font-size: 0.95rem; color: var(--muted);
+  margin-bottom: 0.8rem; animation: fadeUp 1s ease 0.2s both; max-width: 600px;
+}
+.hero-sub em { color: var(--neon); font-style: normal; }
+.hero-location {
+  font-family: var(--ff-mono); font-size: 0.75rem; color: var(--muted);
+  margin-bottom: 2.5rem; animation: fadeUp 1s ease 0.25s both;
+  opacity: 0.7;
+}
+.hero-btns {
+  display: flex; gap: 1.2rem; flex-wrap: wrap; justify-content: center;
+  animation: fadeUp 1s ease 0.3s both;
+}
+.btn-primary {
+  padding: 0.85rem 2.2rem; background: var(--neon); color: #000;
+  font-family: var(--ff-mono); font-size: 0.78rem; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase; text-decoration: none;
+  clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+  transition: transform .2s, box-shadow .2s; cursor: none;
+}
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 12px 40px rgba(0,255,204,0.4); }
+.btn-ghost {
+  padding: 0.85rem 2.2rem; background: transparent; color: var(--neon);
+  font-family: var(--ff-mono); font-size: 0.78rem; letter-spacing: 2px;
+  text-transform: uppercase; text-decoration: none;
+  border: 1px solid var(--border);
+  clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+  transition: background .2s, color .2s; cursor: none;
+}
+.btn-ghost:hover { background: rgba(0,255,204,0.08); color: #fff; }
+.scroll-hint {
+  margin-top: 4rem; display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+  font-family: var(--ff-mono); font-size: 0.68rem; color: var(--muted); letter-spacing: 2px;
+  animation: fadeUp 1s 0.6s ease both;
+}
+.scroll-line {
+  width: 1px; height: 55px;
+  background: linear-gradient(to bottom, var(--neon), transparent);
+  animation: scrollPulse 2s infinite;
+}
+@keyframes scrollPulse { 0%,100%{opacity:.3;} 50%{opacity:1;} }
+
+/* ─── SHARED SECTION STYLES ─── */
+.section-label {
+  font-family: var(--ff-mono); font-size: 0.7rem; letter-spacing: 4px;
+  color: var(--neon); text-transform: uppercase; margin-bottom: 0.8rem;
+}
+.section-title {
+  font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 800; line-height: 1.05; margin-bottom: 3rem;
+}
+.section-title span { color: var(--accent); }
+
+/* ─── ABOUT ─── */
+#about { padding: 8rem 3rem; max-width: 1100px; margin: 0 auto; }
+.about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: start; }
+.about-text p {
+  font-family: var(--ff-mono); font-size: 0.88rem; line-height: 1.95;
+  color: var(--muted); margin-bottom: 1.4rem;
+}
+.about-text p em { color: var(--neon); font-style: normal; }
+.focus-list { margin-top: 1.5rem; }
+.focus-item {
+  display: flex; align-items: center; gap: 0.8rem;
+  font-family: var(--ff-mono); font-size: 0.8rem; color: var(--muted);
+  padding: 0.6rem 0; border-bottom: 1px solid var(--border);
+}
+.focus-dot { width: 6px; height: 6px; background: var(--neon); flex-shrink: 0; }
+.skills-col { display: flex; flex-direction: column; gap: 0.9rem; }
+.skill-card {
+  background: var(--card); border: 1px solid var(--border);
+  padding: 1.1rem 1.3rem; position: relative; overflow: hidden;
+  transition: border-color .3s, transform .3s;
+}
+.skill-card::before {
+  content: ''; position: absolute; top: 0; left: 0;
+  width: 3px; height: 100%; background: var(--neon);
+}
+.skill-card:hover { border-color: var(--neon); transform: translateX(4px); }
+.skill-name { font-size: 0.78rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #fff; margin-bottom: 0.25rem; }
+.skill-level { font-family: var(--ff-mono); font-size: 0.65rem; color: var(--muted); }
+.skill-bar { margin-top: 0.5rem; height: 2px; background: rgba(255,255,255,0.05); overflow: hidden; }
+.skill-fill { height: 100%; background: linear-gradient(90deg, var(--neon), var(--blue)); transition: width 1.2s ease; }
+
+/* ─── PROJECTS ─── */
+#projects { padding: 8rem 3rem; max-width: 1200px; margin: 0 auto; }
+.projects-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; }
+.project-card {
+  background: var(--card); border: 1px solid var(--border);
+  overflow: hidden; transition: border-color .3s, transform .3s;
+}
+.project-card:hover { border-color: rgba(0,255,204,0.5); transform: translateY(-6px); }
+.project-preview { height: 170px; position: relative; overflow: hidden; }
+.project-preview canvas { width: 100% !important; height: 100% !important; display: block; }
+.project-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(6,10,20,0.9), transparent);
+  display: flex; align-items: flex-end; justify-content: flex-end;
+  padding: 1rem; opacity: 0; transition: opacity .3s;
+}
+.project-card:hover .project-overlay { opacity: 1; }
+.project-link {
+  font-family: var(--ff-mono); font-size: 0.68rem; letter-spacing: 2px;
+  color: var(--neon); text-decoration: none;
+  border: 1px solid var(--neon); padding: 0.4rem 0.8rem; text-transform: uppercase;
+  transition: background .2s;
+}
+.project-link:hover { background: var(--neon); color: #000; }
+.project-info { padding: 1.3rem; }
+.project-type { font-family: var(--ff-mono); font-size: 0.63rem; letter-spacing: 3px; text-transform: uppercase; color: var(--accent); margin-bottom: 0.4rem; }
+.project-title { font-size: 1.1rem; font-weight: 800; color: #fff; margin-bottom: 0.5rem; }
+.project-desc { font-family: var(--ff-mono); font-size: 0.73rem; color: var(--muted); line-height: 1.75; margin-bottom: 0.9rem; }
+.project-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.tag {
+  font-family: var(--ff-mono); font-size: 0.6rem; letter-spacing: 1px;
+  text-transform: uppercase; padding: 0.22rem 0.55rem;
+  border: 1px solid var(--border); color: var(--muted);
+}
+
+/* ─── STATS ─── */
+#stats {
+  padding: 6rem 3rem;
+  border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+  background: rgba(0,255,204,0.015);
+}
+.stats-inner {
+  max-width: 900px; margin: 0 auto;
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 2rem; text-align: center;
+}
+.stat-num { font-size: clamp(2.5rem, 5vw, 4rem); font-weight: 800; color: var(--neon); display: block; line-height: 1; }
+.stat-label { font-family: var(--ff-mono); font-size: 0.68rem; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-top: 0.5rem; display: block; }
+
+/* ─── CERTS ─── */
+#certs { padding: 7rem 3rem; max-width: 1100px; margin: 0 auto; }
+.certs-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.2rem; }
+.cert-card {
+  background: var(--card); border: 1px solid var(--border);
+  padding: 1.4rem 1.6rem; display: flex; gap: 1rem;
+  align-items: flex-start; transition: border-color .3s;
+}
+.cert-card:hover { border-color: rgba(0,255,204,0.4); }
+.cert-icon { font-size: 1.3rem; flex-shrink: 0; margin-top: 0.1rem; }
+.cert-title { font-size: 0.9rem; font-weight: 700; color: #fff; margin-bottom: 0.3rem; }
+.cert-sub { font-family: var(--ff-mono); font-size: 0.7rem; color: var(--muted); }
+
+/* ─── CONTACT ─── */
+#contact { padding: 8rem 3rem; max-width: 680px; margin: 0 auto; text-align: center; }
+.contact-details { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 2rem 0 3rem; }
+.contact-item {
+  background: var(--card); border: 1px solid var(--border);
+  padding: 1.2rem 1.4rem; text-align: left;
+}
+.contact-item-label { font-family: var(--ff-mono); font-size: 0.63rem; letter-spacing: 3px; text-transform: uppercase; color: var(--neon); margin-bottom: 0.4rem; }
+.contact-item-val { font-family: var(--ff-mono); font-size: 0.8rem; color: var(--text); word-break: break-all; }
+.contact-item-val a { color: var(--text); text-decoration: none; }
+.contact-item-val a:hover { color: var(--neon); }
+.contact-form .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+.contact-form input,
+.contact-form textarea {
+  width: 100%; background: var(--card); border: 1px solid var(--border);
+  color: var(--text); font-family: var(--ff-mono); font-size: 0.83rem;
+  padding: 1rem 1.2rem; outline: none; transition: border-color .3s; resize: none;
+}
+.contact-form input:focus,
+.contact-form textarea:focus { border-color: var(--neon); }
+.contact-form textarea { height: 120px; margin-bottom: 1rem; }
+.form-submit {
+  width: 100%; padding: 1rem; background: transparent;
+  border: 1px solid var(--neon); color: var(--neon);
+  font-family: var(--ff-mono); font-size: 0.82rem;
+  letter-spacing: 3px; text-transform: uppercase;
+  cursor: none; transition: background .3s, color .3s;
+}
+.form-submit:hover { background: var(--neon); color: #000; }
+
+/* ─── FOOTER ─── */
+footer {
+  padding: 2rem 3rem; border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  font-family: var(--ff-mono); font-size: 0.7rem; color: var(--muted);
+}
+.social-links { display: flex; gap: 1.5rem; }
+.social-links a { color: var(--muted); text-decoration: none; letter-spacing: 1px; transition: color .3s; }
+.social-links a:hover { color: var(--neon); }
+
+@keyframes fadeUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ─── PROJECT DETAIL PAGE ─── */
+#project-detail-page {
+  position: fixed; inset: 0; z-index: 500;
+  background: var(--dark);
+  transform: translateX(100%);
+  transition: transform 0.55s cubic-bezier(0.77, 0, 0.18, 1);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+#project-detail-page.open {
+  transform: translateX(0);
+}
+.detail-bg-grid {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image:
+    linear-gradient(rgba(0,255,204,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,255,204,0.03) 1px, transparent 1px);
+  background-size: 60px 60px;
+}
+.detail-inner {
+  position: relative; z-index: 1;
+  max-width: 900px; margin: 0 auto;
+  padding: 7rem 3rem 6rem;
+}
+.detail-back {
+  display: inline-flex; align-items: center; gap: 0.6rem;
+  font-family: var(--ff-mono); font-size: 0.72rem; letter-spacing: 3px;
+  text-transform: uppercase; color: var(--neon);
+  background: transparent; border: 1px solid var(--border);
+  padding: 0.6rem 1.2rem; cursor: none; margin-bottom: 3.5rem;
+  transition: background .2s, border-color .2s;
+}
+.detail-back:hover { background: rgba(0,255,204,0.08); border-color: var(--neon); }
+.detail-back svg { width: 14px; height: 14px; stroke: var(--neon); }
+.detail-type {
+  font-family: var(--ff-mono); font-size: 0.68rem; letter-spacing: 4px;
+  text-transform: uppercase; color: var(--accent); margin-bottom: 0.7rem;
+}
+.detail-title {
+  font-size: clamp(2.2rem, 5vw, 4rem); font-weight: 800; line-height: 1.0;
+  color: #fff; margin-bottom: 1.5rem;
+}
+.detail-title span {
+  display: block;
+  background: linear-gradient(90deg, var(--neon), var(--blue));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.detail-canvas-wrap {
+  width: 100%; height: 280px; border: 1px solid var(--border);
+  margin-bottom: 2.5rem; overflow: hidden; position: relative;
+  background: rgba(0,255,204,0.02);
+}
+.detail-canvas-wrap canvas { width: 100% !important; height: 100% !important; display: block; }
+.detail-divider {
+  width: 60px; height: 2px;
+  background: linear-gradient(90deg, var(--neon), transparent);
+  margin-bottom: 2rem;
+}
+.detail-section-label {
+  font-family: var(--ff-mono); font-size: 0.65rem; letter-spacing: 4px;
+  text-transform: uppercase; color: var(--neon); margin-bottom: 0.8rem;
+}
+.detail-body {
+  font-family: var(--ff-mono); font-size: 0.85rem; line-height: 2;
+  color: var(--muted); margin-bottom: 2.5rem;
+}
+.detail-body p { margin-bottom: 1rem; }
+.detail-body em { color: var(--neon); font-style: normal; }
+.detail-tech-grid {
+  display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 3rem;
+}
+.detail-tech {
+  font-family: var(--ff-mono); font-size: 0.68rem; letter-spacing: 2px;
+  text-transform: uppercase; padding: 0.4rem 1rem;
+  border: 1px solid var(--neon); color: var(--neon);
+  background: rgba(0,255,204,0.05);
+}
+.detail-footer-bar {
+  border-top: 1px solid var(--border); padding-top: 2rem;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;
+}
+.detail-nav-btns { display: flex; gap: 1rem; }
+.detail-nav-btn {
+  font-family: var(--ff-mono); font-size: 0.72rem; letter-spacing: 2px;
+  text-transform: uppercase; background: transparent; cursor: none;
+  border: 1px solid var(--border); color: var(--muted);
+  padding: 0.6rem 1.2rem; transition: border-color .2s, color .2s;
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.detail-nav-btn:hover { border-color: var(--neon); color: var(--neon); }
+.detail-nav-btn:disabled { opacity: 0.25; pointer-events: none; }
+
+/* card clickable cue */
+.project-card { cursor: none; }
+.project-card .project-info { position: relative; }
+.card-click-hint {
+  font-family: var(--ff-mono); font-size: 0.6rem; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--neon); opacity: 0;
+  margin-top: 0.8rem; transition: opacity .3s;
+  display: flex; align-items: center; gap: 0.4rem;
+}
+.project-card:hover .card-click-hint { opacity: 1; }
+
+
+@media (max-width: 900px) {
+  nav { padding: 1rem 1.5rem; }
+  .nav-links { display: none; }
+  .about-grid, .projects-grid, .contact-details, .certs-grid, .stats-inner, .contact-form .form-row {
+    grid-template-columns: 1fr;
+  }
+  #hero, #about, #projects, #certs, #contact { padding: 6rem 1.5rem 4rem; }
+}
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<canvas id="bg-canvas"></canvas>
+<div class="grid-overlay"></div>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-logo" href="#"><span>//</span>&nbsp;SHARVESH.R</a>
+  <ul class="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#projects">Projects</a></li>
+    <li><a href="#certs">Achievements</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <span class="hero-tag">&#9632; Open to Internships &amp; Collaborations</span>
+  <h1 class="hero-name">
+    <span class="line1">Sharvesh R</span>
+    <span class="line2">Game Developer</span>
+  </h1>
+  <p class="hero-sub">
+    Building <em>VR simulations</em>, <em>interactive games</em> &amp; <em>AI-driven experiences</em> that go beyond entertainment.
+  </p>
+  <p class="hero-location">&#9670; Karpagam Academy of Higher Education, India &nbsp;|&nbsp; BE Computer Science &nbsp;|&nbsp; 2027</p>
+  <div class="hero-btns">
+    <a href="#projects" class="btn-primary">View My Projects</a>
+    <a href="#contact" class="btn-ghost">Get In Touch</a>
+  </div>
+  <div class="scroll-hint">
+    <div class="scroll-line"></div>
+    <span>Scroll</span>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <p class="section-label">// 01 — About Me</p>
+  <h2 class="section-title">VR + AI +<br><span>Game Dev.</span></h2>
+  <div class="about-grid">
+    <div class="about-text">
+      <p>I'm <em>Sharvesh R</em>, a passionate game developer specialising in <em>Virtual Reality</em> and immersive interactive systems. I build meaningful digital experiences that go beyond entertainment — games that teach, engage, and leave a lasting impact.</p>
+      <p>My work blends <em>storytelling, gameplay mechanics,</em> and emerging technologies like VR and AI to create experiences that feel alive. I have a strong foundation in C#, Unity, and real-time 3D systems.</p>
+      <div class="focus-list">
+        <div class="focus-item"><div class="focus-dot"></div>VR-based learning systems</div>
+        <div class="focus-item"><div class="focus-dot"></div>Game-driven simulations</div>
+        <div class="focus-item"><div class="focus-dot"></div>AI-integrated gameplay</div>
+        <div class="focus-item"><div class="focus-dot"></div>Innovative interaction design</div>
+      </div>
+    </div>
+    <div class="skills-col">
+      <div class="skill-card">
+        <div class="skill-name">C# / Unity</div>
+        <div class="skill-level">Advanced — Primary Engine</div>
+        <div class="skill-bar"><div class="skill-fill" style="width:92%"></div></div>
+      </div>
+      <div class="skill-card">
+        <div class="skill-name">VR / XR Toolkit</div>
+        <div class="skill-level">Advanced — Unity XR SDKs</div>
+        <div class="skill-bar"><div class="skill-fill" style="width:88%"></div></div>
+      </div>
+      <div class="skill-card">
+        <div class="skill-name">C++ / Python</div>
+        <div class="skill-level">Intermediate — AI & Performance</div>
+        <div class="skill-bar"><div class="skill-fill" style="width:72%"></div></div>
+      </div>
+      <div class="skill-card">
+        <div class="skill-name">Unreal Engine</div>
+        <div class="skill-level">Intermediate — Environments</div>
+        <div class="skill-bar"><div class="skill-fill" style="width:65%"></div></div>
+      </div>
+      <div class="skill-card">
+        <div class="skill-name">Blender / 3D Art</div>
+        <div class="skill-level">Intermediate — Asset Creation</div>
+        <div class="skill-bar"><div class="skill-fill" style="width:70%"></div></div>
+      </div>
+      <div class="skill-card">
+        <div class="skill-name">AI / Reinforcement Learning</div>
+        <div class="skill-level">Learning — Game AI & Drones</div>
+        <div class="skill-bar"><div class="skill-fill" style="width:55%"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROJECTS -->
+<section id="projects">
+  <p class="section-label">// 02 — Featured Projects</p>
+  <h2 class="section-title">What I've<br><span>Built.</span></h2>
+  <div class="projects-grid">
+
+    <div class="project-card" data-project="0">
+      <div class="project-preview">
+        <canvas id="c1"></canvas>
+        <div class="project-overlay"><a href="#" class="project-link">View Details ↗</a></div>
+      </div>
+      <div class="project-info">
+        <p class="project-type">&#9632; VR / Unity</p>
+        <h3 class="project-title">VR Learning Simulation</h3>
+        <p class="project-desc">Immersive VR educational system enhancing learning through real-time object interaction and spatial 3D environments.</p>
+        <div class="project-tags">
+          <span class="tag">Unity</span><span class="tag">VR</span><span class="tag">XR Toolkit</span><span class="tag">C#</span>
+        </div>
+        <div class="card-click-hint">&#9654; Click to explore project</div>
+      </div>
+    </div>
+
+    <div class="project-card" data-project="1">
+      <div class="project-preview">
+        <canvas id="c2"></canvas>
+        <div class="project-overlay"><a href="#" class="project-link">View Details ↗</a></div>
+      </div>
+      <div class="project-info">
+        <p class="project-type">&#9632; PC Game / Unity 3D</p>
+        <h3 class="project-title">Survival Game Prototype</h3>
+        <p class="project-desc">Survival game with health/hunger mechanics, inventory systems, and basic AI enemies built from scratch in Unity.</p>
+        <div class="project-tags">
+          <span class="tag">Unity 3D</span><span class="tag">C#</span><span class="tag">AI</span><span class="tag">Gameplay</span>
+        </div>
+        <div class="card-click-hint">&#9654; Click to explore project</div>
+      </div>
+    </div>
+
+    <div class="project-card" data-project="2">
+      <div class="project-preview">
+        <canvas id="c3"></canvas>
+        <div class="project-overlay"><a href="#" class="project-link">View Details ↗</a></div>
+      </div>
+      <div class="project-info">
+        <p class="project-type">&#9632; AI + VR Research</p>
+        <h3 class="project-title">VR-Guided UAV Navigation</h3>
+        <p class="project-desc">Research project training autonomous drones in GPS-denied environments using reinforcement learning in a VR simulation.</p>
+        <div class="project-tags">
+          <span class="tag">AI</span><span class="tag">VR</span><span class="tag">RL</span><span class="tag">Python</span><span class="tag">Simulation</span>
+        </div>
+        <div class="card-click-hint">&#9654; Click to explore project</div>
+      </div>
+    </div>
+
+    <div class="project-card" data-project="3">
+      <div class="project-preview">
+        <canvas id="c4"></canvas>
+        <div class="project-overlay"><a href="#" class="project-link">View Details ↗</a></div>
+      </div>
+      <div class="project-info">
+        <p class="project-type">&#9632; AI + Interaction Design</p>
+        <h3 class="project-title">Gesture-Based Vehicle Control</h3>
+        <p class="project-desc">AI-driven system enabling touchless vehicle control via hand gestures, integrated with Unreal Engine 5 real-time physics.</p>
+        <div class="project-tags">
+          <span class="tag">UE5</span><span class="tag">Leap Motion</span><span class="tag">AI</span><span class="tag">Gesture</span>
+        </div>
+        <div class="card-click-hint">&#9654; Click to explore project</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- STATS -->
+<section id="stats">
+  <div class="stats-inner">
+    <div>
+      <span class="stat-num" data-target="3">0</span>
+      <span class="stat-label">Major Projects</span>
+    </div>
+    <div>
+      <span class="stat-num" data-target="2">0</span>
+      <span class="stat-label">Hackathons</span>
+    </div>
+    <div>
+      <span class="stat-num" data-target="4">0</span>
+      <span class="stat-label">Workshop Hours</span>
+    </div>
+    <div>
+      <span class="stat-num" data-target="2027">0</span>
+      <span class="stat-label">Grad Year</span>
+    </div>
+  </div>
+</section>
+
+<!-- CERTIFICATIONS & ACHIEVEMENTS -->
+<section id="certs">
+  <p class="section-label">// 03 — Certifications & Achievements</p>
+  <h2 class="section-title">Milestones &<br><span>Recognition.</span></h2>
+
+  <div class="certs-grid">
+
+    <!-- Certifications -->
+
+    <div class="cert-card">
+      <div class="cert-icon">🎮</div>
+      <div>
+        <div class="cert-title">Introduction to Game Design</div>
+        <div class="cert-sub">Epic Games • Issued: January 2026</div>
+      </div>
+    </div>
+
+    <div class="cert-card">
+      <div class="cert-icon">🥽</div>
+      <div>
+        <div class="cert-title">Introduction to AR/VR/MR/XR: Technologies, Applications & Issues</div>
+        <div class="cert-sub">University of Michigan • Issued: January 2026</div>
+      </div>
+    </div>
+
+    <div class="cert-card">
+      <div class="cert-icon">📱</div>
+      <div>
+        <div class="cert-title">Introduction to Augmented Reality and ARCore</div>
+        <div class="cert-sub">Google AR & VR • Issued: November 2025</div>
+      </div>
+    </div>
+
+    <!-- Achievements -->
+
+    <div class="cert-card">
+      <div class="cert-icon">🏆</div>
+      <div>
+        <div class="cert-title">HackerEarth Innovate AI Challenge</div>
+        <div class="cert-sub">Participant – AI Innovation Competition</div>
+      </div>
+    </div>
+
+    <div class="cert-card">
+      <div class="cert-icon">⚡</div>
+      <div>
+        <div class="cert-title">Hack Beyond Limits Hackathon</div>
+        <div class="cert-sub">Participant – Competitive Hackathon</div>
+      </div>
+    </div>
+
+    <div class="cert-card">
+      <div class="cert-icon">🎓</div>
+      <div>
+        <div class="cert-title">Game Dev Workshop – Unity & Blender</div>
+        <div class="cert-sub">Conducted a 4-hour hands-on workshop for peers</div>
+      </div>
+    </div>
+
+    <div class="cert-card">
+      <div class="cert-icon">🎓</div>
+      <div>
+        <div class="cert-title">BE Computer Science Engineering</div>
+        <div class="cert-sub">Karpagam Academy of Higher Education • Expected 2027</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+<!-- CONTACT -->
+<section id="contact">
+  <p class="section-label">// 05 — Get In Touch</p>
+  <h2 class="section-title">Let's build<br><span>something epic.</span></h2>
+  <p style="font-family:var(--ff-mono);font-size:0.83rem;color:var(--muted);line-height:1.9">
+    I'm actively seeking internships and collaborations in game development, VR, and AI-driven interactive experiences.
+  </p>
+  <div class="contact-details">
+    <div class="contact-item">
+      <div class="contact-item-label">Email</div>
+      <div class="contact-item-val"><a href="mailto:sharveshr66@gmail.com">sharveshr66@gmail.com</a></div>
+    </div>
+    <div class="contact-item">
+      <div class="contact-item-label">Phone</div>
+      <div class="contact-item-val">+91 9025211291</div>
+    </div>
+    <div class="contact-item">
+      <div class="contact-item-label">GitHub</div>
+      <div class="contact-item-val"><a href="https://github.com/sharvesh-r" target="_blank">github.com/sharvesh-r</a></div>
+    </div>
+    <div class="contact-item">
+      <div class="contact-item-label">LinkedIn</div>
+      <div class="contact-item-val"><a href="https://www.linkedin.com/in/sharvesh-r-" target="_blank">linkedin.com/in/sharvesh-r-</a></div>
+    </div>
+  </div>
+  <div class="contact-form">
+    <div class="form-row">
+      <input type="text" placeholder="Your Name">
+      <input type="email" placeholder="Your Email">
+    </div>
+    <input type="text" placeholder="Subject (e.g. Internship, Collaboration)" style="width:100%;margin-bottom:1rem">
+    <textarea placeholder="Your message..."></textarea>
+    <button class="form-submit" onclick="this.textContent='Sent! ✓';setTimeout(()=>this.textContent='Send Message ↗',3000)">Send Message &#8599;</button>
+  </div>
+</section>
+
+<!-- PROJECT DETAIL PAGE -->
+<div id="project-detail-page">
+  <div class="detail-bg-grid"></div>
+  <div class="detail-inner">
+    <button class="detail-back" id="detail-back-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      Back to Projects
+    </button>
+    <p class="detail-type" id="d-type"></p>
+    <h1 class="detail-title" id="d-title"></h1>
+    <div class="detail-canvas-wrap">
+      <canvas id="detail-canvas"></canvas>
+    </div>
+    <div class="detail-divider"></div>
+    <p class="detail-section-label">// Overview</p>
+    <div class="detail-body" id="d-body"></div>
+    <p class="detail-section-label">// Technologies Used</p>
+    <div class="detail-tech-grid" id="d-tech"></div>
+    <div class="detail-footer-bar">
+      <div class="detail-nav-btns">
+        <button class="detail-nav-btn" id="d-prev-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          Prev Project
+        </button>
+        <button class="detail-nav-btn" id="d-next-btn">
+          Next Project
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </button>
+      </div>
+      <span style="font-family:var(--ff-mono);font-size:0.65rem;color:var(--muted);letter-spacing:2px;" id="d-counter"></span>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <span>&copy; 2026 Sharvesh R — All rights reserved</span>
+  <div class="social-links">
+    <a href="https://github.com/sharvesh-r" target="_blank">GitHub</a>
+    <a href="https://www.linkedin.com/in/sharvesh-r-" target="_blank">LinkedIn</a>
+    <a href="mailto:sharveshr66@gmail.com">Email</a>
+  </div>
+</footer>
+
+<script>
+// ─── Cursor ───────────────────────────────
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove', e=>{ mx=e.clientX; my=e.clientY; cursor.style.left=mx+'px'; cursor.style.top=my+'px'; });
+(function animRing(){ rx+=(mx-rx)*0.15; ry+=(my-ry)*0.15; ring.style.left=rx+'px'; ring.style.top=ry+'px'; requestAnimationFrame(animRing); })();
+document.querySelectorAll('a,button').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{ cursor.style.width='20px'; cursor.style.height='20px'; cursor.style.background='#ff3cac'; });
+  el.addEventListener('mouseleave',()=>{ cursor.style.width='12px'; cursor.style.height='12px'; cursor.style.background='var(--neon)'; });
+});
+
+// ─── BG Canvas ────────────────────────────
+const bgCanvas=document.getElementById('bg-canvas');
+const bgCtx=bgCanvas.getContext('2d');
+let W,H,stars=[],shapes=[];
+function resizeBg(){ W=bgCanvas.width=window.innerWidth; H=bgCanvas.height=window.innerHeight; }
+resizeBg(); window.addEventListener('resize',resizeBg);
+for(let i=0;i<100;i++) stars.push({x:Math.random()*2000,y:Math.random()*2000,r:Math.random()*1.1+0.2,a:Math.random(),speed:Math.random()*0.3+0.05});
+for(let i=0;i<7;i++) shapes.push({x:Math.random()*1800,y:Math.random()*1200,size:30+Math.random()*70,rot:Math.random()*Math.PI*2,rotSpeed:(Math.random()-0.5)*0.005,vx:(Math.random()-0.5)*0.12,vy:(Math.random()-0.5)*0.08,type:Math.floor(Math.random()*3),alpha:0.04+Math.random()*0.05});
+let scrollY=0; window.addEventListener('scroll',()=>scrollY=window.scrollY);
+function drawBg(){
+  bgCtx.clearRect(0,0,W,H);
+  const sy=scrollY*0.12;
+  stars.forEach(s=>{ s.a=0.3+0.4*Math.sin(Date.now()*s.speed*0.001+s.x); bgCtx.beginPath(); bgCtx.arc(s.x%W,(s.y-sy+H*10)%H,s.r,0,Math.PI*2); bgCtx.fillStyle=`rgba(0,255,204,${s.a*0.5})`; bgCtx.fill(); });
+  shapes.forEach(s=>{ s.rot+=s.rotSpeed; s.x=((s.x+s.vx+W)%W); s.y=((s.y+s.vy+H*10)%H); const yy=(s.y-sy*0.3+H*10)%H; bgCtx.save(); bgCtx.translate(s.x,yy); bgCtx.rotate(s.rot); bgCtx.strokeStyle=`rgba(0,255,204,${s.alpha})`; bgCtx.lineWidth=0.8; bgCtx.beginPath(); if(s.type===0){bgCtx.moveTo(0,-s.size);bgCtx.lineTo(s.size*0.866,s.size*0.5);bgCtx.lineTo(-s.size*0.866,s.size*0.5);bgCtx.closePath();}else if(s.type===1){bgCtx.rect(-s.size*0.5,-s.size*0.5,s.size,s.size);}else{for(let i=0;i<6;i++){const a=(i/6)*Math.PI*2; i===0?bgCtx.moveTo(Math.cos(a)*s.size,Math.sin(a)*s.size):bgCtx.lineTo(Math.cos(a)*s.size,Math.sin(a)*s.size);} bgCtx.closePath();} bgCtx.stroke(); bgCtx.restore(); });
+  requestAnimationFrame(drawBg);
+}
+drawBg();
+
+// ─── Mini Three.js scenes ─────────────────
+function makeMiniScene(canvasId, type) {
+  const canvas=document.getElementById(canvasId); if(!canvas) return;
+  const w=canvas.parentElement.offsetWidth||340, h=170;
+  const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(w,h);
+  const scene=new THREE.Scene();
+  const cam=new THREE.PerspectiveCamera(60,w/h,0.1,100); cam.position.z=3;
+  scene.add(new THREE.AmbientLight(0x001a14,2));
+  const pl=new THREE.PointLight(0x00ffcc,3,10); pl.position.set(2,2,2); scene.add(pl);
+  const pl2=new THREE.PointLight(0xff3cac,2,8); pl2.position.set(-2,-1,1); scene.add(pl2);
+  let mesh;
+  if(type===0){ // VR headset-ish: Torus knot
+    mesh=new THREE.Mesh(new THREE.TorusKnotGeometry(0.75,0.22,100,16), new THREE.MeshStandardMaterial({color:0x00ffcc,roughness:0.2,metalness:0.85}));
+  } else if(type===1){ // Survival: Icosahedron
+    mesh=new THREE.Mesh(new THREE.IcosahedronGeometry(1.0,1), new THREE.MeshStandardMaterial({color:0xff3cac,wireframe:false,roughness:0.4,metalness:0.6}));
+  } else if(type===2){ // Drone: Octahedron
+    mesh=new THREE.Mesh(new THREE.OctahedronGeometry(1.05), new THREE.MeshStandardMaterial({color:0x2979ff,roughness:0.1,metalness:0.9}));
+  } else { // Gesture: Dodecahedron
+    mesh=new THREE.Mesh(new THREE.DodecahedronGeometry(1.0), new THREE.MeshStandardMaterial({color:0xffa500,roughness:0.25,metalness:0.8}));
+  }
+  scene.add(mesh);
+  function animate(){ requestAnimationFrame(animate); mesh.rotation.x+=0.005; mesh.rotation.y+=0.009; renderer.render(scene,cam); }
+  animate();
+}
+window.addEventListener('load',()=>{ makeMiniScene('c1',0); makeMiniScene('c2',1); makeMiniScene('c3',2); makeMiniScene('c4',3); });
+
+// ─── Project Data ──────────────────────────
+const PROJECTS = [
+  {
+    type: '■ VR / Unity',
+    title: ['VR Learning', 'Simulation'],
+    meshType: 0,
+    color: 0x00ffcc,
+    body: `<p>Developed using <em>Unreal Engine 5</em> to create an immersive and interactive educational environment in virtual reality. The system allows users to explore realistic 3D environments and interact with virtual objects naturally through VR interaction systems.</p><p>The project focuses on improving learning engagement by transforming traditional educational content into an interactive experience. Users can move freely inside the virtual environment, interact with learning materials, and receive <em>visual feedback in real time</em>.</p><p>Advanced rendering features in Unreal Engine 5 were utilised to create realistic lighting, environments, and immersive visuals. The simulation was optimised for smooth VR performance while maintaining high visual quality.</p>`,
+    tech: ['Unreal Engine 5', 'Blueprint System', 'VR Frameworks', 'Real-Time Rendering']
+  },
+  {
+    type: '■ PC Game / Unity 3D',
+    title: ['Survival Game', 'Prototype'],
+    meshType: 1,
+    color: 0xff3cac,
+    body: `<p>A 3D survival game developed entirely in <em>Unreal Engine 5</em>. The game challenges players to survive in a hostile environment by managing resources, exploring the world, and responding to environmental and gameplay threats.</p><p>The project includes survival mechanics such as <em>player health systems, environmental interaction, inventory management,</em> and basic AI-driven enemy behavior. Players must collect resources, maintain survival conditions, and make strategic decisions to progress.</p><p>Unreal Engine 5 technologies such as advanced lighting, environmental design systems, and Blueprint scripting were used to create immersive gameplay and realistic environments.</p>`,
+    tech: ['Unreal Engine 5', 'Blueprint System', 'Environment Design Tools', 'AI Behavior', 'Gameplay Programming']
+  },
+  {
+    type: '■ AI + VR Research',
+    title: ['VR-Guided UAV', 'Navigation'],
+    meshType: 2,
+    color: 0x2979ff,
+    body: `<p>Focuses on developing a <em>VR-guided UAV navigation system</em> in Unreal Engine 5 for autonomous drone movement in GPS-denied environments. This project combines simulation technologies, AI concepts, and immersive visualization to create a realistic drone training environment.</p><p>A detailed virtual simulation environment was created where UAVs can navigate complex terrains and obstacle-filled areas. The system is designed to support <em>reinforcement learning-based navigation strategies</em> and visualize autonomous drone behavior in real time.</p><p>This research has applications in <em>defense systems, rescue operations, industrial monitoring,</em> and autonomous robotics research.</p>`,
+    tech: ['Unreal Engine 5', 'AI Simulation Systems', 'Blueprint System', 'VR Visualization', 'Reinforcement Learning', 'Python']
+  },
+  {
+    type: '■ AI + Interaction Design',
+    title: ['Gesture-Based', 'Vehicle Control'],
+    meshType: 3,
+    color: 0xffa500,
+    body: `<p>An <em>AI-driven vehicle interaction project</em> developed using Unreal Engine 5. The system enables users to control vehicles through natural hand gestures instead of traditional steering wheels or controllers.</p><p>The project integrates <em>real-time hand tracking and gesture recognition</em> systems with Unreal Engine 5 vehicle physics to create a touchless driving experience. User hand movements are detected and converted into vehicle controls such as steering, acceleration, braking, and directional movement.</p><p>Safety mechanisms were implemented to handle tracking interruptions and prevent unintended vehicle behavior. The project explores the future of <em>natural human-computer interaction</em> in gaming, simulation, and vehicle control systems.</p>`,
+    tech: ['Unreal Engine 5', 'Blueprint System', 'Leap Motion Controller', 'Gesture Recognition', 'Vehicle Physics']
+  }
+];
+
+// ─── Detail Page Logic ─────────────────────
+let currentProject = 0;
+let detailRenderer = null, detailAnim = null;
+
+function makeMiniScene_detail(type, color) {
+  const canvas = document.getElementById('detail-canvas');
+  if (!canvas) return;
+  if (detailRenderer) { detailRenderer.dispose(); detailRenderer = null; }
+  if (detailAnim) { cancelAnimationFrame(detailAnim); detailAnim = null; }
+
+  const w = canvas.parentElement.offsetWidth || 860, h = 280;
+  detailRenderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  detailRenderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  detailRenderer.setSize(w, h);
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(55, w / h, 0.1, 100);
+  cam.position.z = 3.5;
+  scene.add(new THREE.AmbientLight(0x001a14, 2));
+  const pl = new THREE.PointLight(color, 4, 12); pl.position.set(3, 3, 3); scene.add(pl);
+  const pl2 = new THREE.PointLight(0xff3cac, 2, 8); pl2.position.set(-2, -1, 1); scene.add(pl2);
+  let mesh;
+  if (type === 0) mesh = new THREE.Mesh(new THREE.TorusKnotGeometry(0.9, 0.28, 120, 18), new THREE.MeshStandardMaterial({ color, roughness: 0.15, metalness: 0.9 }));
+  else if (type === 1) mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(1.15, 1), new THREE.MeshStandardMaterial({ color, roughness: 0.4, metalness: 0.6 }));
+  else if (type === 2) mesh = new THREE.Mesh(new THREE.OctahedronGeometry(1.2), new THREE.MeshStandardMaterial({ color, roughness: 0.1, metalness: 0.95 }));
+  else mesh = new THREE.Mesh(new THREE.DodecahedronGeometry(1.1), new THREE.MeshStandardMaterial({ color, roughness: 0.25, metalness: 0.8 }));
+  scene.add(mesh);
+  function animate() { detailAnim = requestAnimationFrame(animate); mesh.rotation.x += 0.004; mesh.rotation.y += 0.007; detailRenderer.render(scene, cam); }
+  animate();
+}
+
+function openProject(index) {
+  currentProject = index;
+  const p = PROJECTS[index];
+
+  document.getElementById('d-type').textContent = p.type;
+  const titleEl = document.getElementById('d-title');
+  titleEl.innerHTML = p.title[0] + (p.title[1] ? `<span>${p.title[1]}</span>` : '');
+  document.getElementById('d-body').innerHTML = p.body;
+
+  const techGrid = document.getElementById('d-tech');
+  techGrid.innerHTML = p.tech.map(t => `<span class="detail-tech">${t}</span>`).join('');
+
+  document.getElementById('d-counter').textContent = `${index + 1} / ${PROJECTS.length}`;
+  document.getElementById('d-prev-btn').disabled = index === 0;
+  document.getElementById('d-next-btn').disabled = index === PROJECTS.length - 1;
+
+  const page = document.getElementById('project-detail-page');
+  page.classList.add('open');
+  page.scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+
+  // small delay so canvas is visible before init
+  setTimeout(() => makeMiniScene_detail(p.meshType, p.color), 80);
+}
+
+function closeDetail() {
+  document.getElementById('project-detail-page').classList.remove('open');
+  document.body.style.overflow = '';
+  if (detailRenderer) { setTimeout(() => { if (detailRenderer) { detailRenderer.dispose(); detailRenderer = null; } }, 600); }
+  if (detailAnim) { cancelAnimationFrame(detailAnim); detailAnim = null; }
+}
+
+// Card & overlay link clicks
+document.querySelectorAll('.project-card').forEach(card => {
+  card.addEventListener('click', e => {
+    e.preventDefault();
+    openProject(+card.dataset.project);
+  });
+});
+
+document.getElementById('detail-back-btn').addEventListener('click', closeDetail);
+document.getElementById('d-prev-btn').addEventListener('click', () => { if (currentProject > 0) openProject(currentProject - 1); });
+document.getElementById('d-next-btn').addEventListener('click', () => { if (currentProject < PROJECTS.length - 1) openProject(currentProject + 1); });
+
+// Keyboard navigation
+document.addEventListener('keydown', e => {
+  const page = document.getElementById('project-detail-page');
+  if (!page.classList.contains('open')) return;
+  if (e.key === 'Escape') closeDetail();
+  if (e.key === 'ArrowRight' && currentProject < PROJECTS.length - 1) openProject(currentProject + 1);
+  if (e.key === 'ArrowLeft' && currentProject > 0) openProject(currentProject - 1);
+});
+
+// Cursor hover on detail page buttons
+document.querySelectorAll('.detail-back, .detail-nav-btn').forEach(el => {
+  el.addEventListener('mouseenter', () => { cursor.style.width = '20px'; cursor.style.height = '20px'; cursor.style.background = '#ff3cac'; });
+  el.addEventListener('mouseleave', () => { cursor.style.width = '12px'; cursor.style.height = '12px'; cursor.style.background = 'var(--neon)'; });
+});
+
+// ─── Counter Animation ─────────────────────
+const counters=document.querySelectorAll('.stat-num');
+const obs=new IntersectionObserver(entries=>{
+  entries.forEach(entry=>{
+    if(!entry.isIntersecting) return;
+    const el=entry.target, target=+el.dataset.target;
+    let curr=0; const step=target/60;
+    const t=setInterval(()=>{ curr+=step; if(curr>=target){el.textContent=target;clearInterval(t);}else el.textContent=Math.floor(curr); },18);
+    obs.unobserve(el);
+  });
+},{threshold:0.5});
+counters.forEach(c=>obs.observe(c));
+</script>
+</body>
+</html>
